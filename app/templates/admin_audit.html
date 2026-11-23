@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Audit log - Secure DMS{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p><a href="/">Back to home</a></p>
+{% if chain_ok %}
+<p class="ok">Chain verified: all {{ total }} entries are intact.</p>
+{% else %}
+<p class="error">Chain broken at entry {{ broken_id }}: {{ chain_reason }}.</p>
+{% endif %}
+<p>Showing the newest {{ entries|length }} of {{ total }} entries.</p>
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Time (UTC)</th>
+      <th>Event</th>
+      <th>Actor</th>
+      <th>Doc</th>
+      <th>Details</th>
+      <th>Previous hash</th>
+      <th>Entry hash</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for entry in entries %}
+    <tr>
+      <td>{{ entry.id }}</td>
+      <td>{{ entry.timestamp }}</td>
+      <td>{{ entry.event_type }}</td>
+      <td>{{ entry.actor }}</td>
+      <td>{{ entry.document_id if entry.document_id is not none else "-" }}</td>
+      <td>{{ entry.details }}</td>
+      <td><code class="hash">{{ entry.prev_hash }}</code></td>
+      <td><code class="hash">{{ entry.entry_hash }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="/logout">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit">Log out</button>
+</form>
+{% endblock %}

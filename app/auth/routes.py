@@ -14,6 +14,7 @@ from app.auth.rate_limit import limiter
 from app.config import get_settings
 from app.database import get_db
 from app.models import User
+from app.security.audit import log_event
 from app.security.passwords import (
     derive_kek,
     hash_password,
@@ -162,6 +163,7 @@ def register(
     db.refresh(user)
 
     token, csrf_token = create_session(db, user, kek)
+    log_event(db, "register", actor=user, commit=True)
     return _authenticated_redirect(token, csrf_token)
 
 
@@ -182,6 +184,12 @@ def login(
 
     locked_for = limiter.locked_for(key)
     if locked_for:
+        log_event(
+            db,
+            "login_failure",
+            actor_username=username,
+            commit=True,
+        )
         return render(
             request,
             "login.html",
@@ -193,6 +201,12 @@ def login(
 
     if user is None:
         limiter.record_failure(key)
+        log_event(
+            db,
+            "login_failure",
+            actor_username=username,
+            commit=True,
+        )
         return render(
             request,
             "login.html",
@@ -208,6 +222,7 @@ def login(
                 minutes=settings.login_lock_minutes
             )
         db.commit()
+        log_event(db, "login_failure", actor=user, commit=True)
         if newly_locked:
             return render(
                 request,
@@ -234,12 +249,16 @@ def login(
 
     kek = derive_kek(password, user.kek_salt)
     token, csrf_token = create_session(db, user, kek)
+    log_event(db, "login_success", actor=user, commit=True)
     return _authenticated_redirect(token, csrf_token)
 
 
 @router.post("/logout")
 def logout(request: Request, db: DBSession = Depends(get_db)) -> Response:
+    user = current_user_or_none(request, db)
     delete_session(db, request.cookies.get(settings.session_cookie))
+    if user is not None:
+        log_event(db, "logout", actor=user, commit=True)
     response = RedirectResponse(url="/login", status_code=303)
     response.delete_cookie(key=settings.session_cookie, path="/")
     response.delete_cookie(key=settings.csrf_cookie, path="/")

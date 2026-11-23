@@ -5,6 +5,7 @@ import os
 import re
 import uuid
 from pathlib import Path
+from typing import NoReturn
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes, serialization
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.config import get_settings
 from app.models import Document, DocumentAccess, User
+from app.security.audit import log_event
 from app.security.rsa_keys import decrypt_private_key
 from app.security.session import find_session, unwrap_kek
 
@@ -84,15 +86,46 @@ def access_for(
     ).scalar_one_or_none()
 
 
+def _deny(db: DBSession, actor: User, document_id: int, reason: str) -> NoReturn:
+    log_event(
+        db,
+        "access_denied",
+        actor=actor,
+        document_id=document_id,
+        details=reason,
+        commit=True,
+    )
+    raise HTTPException(status_code=404, detail="Not found")
+
+
+def _integrity_failure(db: DBSession, actor: User, document_id: int) -> NoReturn:
+    log_event(
+        db,
+        "integrity_failure",
+        actor=actor,
+        document_id=document_id,
+        commit=True,
+    )
+    raise HTTPException(status_code=500, detail="Integrity check failed")
+
+
 def require_access(
-    db: DBSession, document_id: int, user_id: int, owner_only: bool = False
+    db: DBSession,
+    document_id: int,
+    actor: User,
+    owner_only: bool = False,
+    allowed_roles: tuple[str, ...] | None = None,
 ) -> tuple[Document, DocumentAccess]:
-    access = access_for(db, document_id, user_id)
-    if access is None or (owner_only and access.role != "owner"):
-        raise HTTPException(status_code=404, detail="Not found")
+    access = access_for(db, document_id, actor.id)
+    if access is None:
+        _deny(db, actor, document_id, "missing access")
+    if owner_only and access.role != "owner":
+        _deny(db, actor, document_id, "insufficient role")
+    if allowed_roles is not None and access.role not in allowed_roles:
+        _deny(db, actor, document_id, "insufficient role")
     document = db.get(Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Not found")
+        _deny(db, actor, document_id, "missing document")
     return document, access
 
 
@@ -136,6 +169,7 @@ def create_document(db: DBSession, user: User, filename: str, plaintext: bytes) 
     path = settings.storage_dir / stored_name
     try:
         path.write_bytes(blob)
+        log_event(db, "upload", actor=user, document_id=document.id, commit=False)
         db.commit()
     except Exception as exc:
         db.rollback()
@@ -158,17 +192,17 @@ def load_plaintext(
         raise HTTPException(status_code=404, detail="Not found") from exc
 
     if sha256_hex(blob) != document.stored_sha256:
-        raise HTTPException(status_code=500, detail="Integrity check failed")
+        _integrity_failure(db, user, document.id)
 
     try:
         private_key = _private_key_for_request(request, db, user)
         dek = unwrap_dek(access.wrapped_dek, private_key)
         plaintext = decrypt_document(dek, blob, document_aad(document.id))
-    except (InvalidTag, ValueError, TypeError) as exc:
-        raise HTTPException(status_code=500, detail="Integrity check failed") from exc
+    except (InvalidTag, ValueError, TypeError):
+        _integrity_failure(db, user, document.id)
 
     if sha256_hex(plaintext) != document.plaintext_sha256:
-        raise HTTPException(status_code=500, detail="Integrity check failed")
+        _integrity_failure(db, user, document.id)
     return plaintext
 
 
@@ -182,8 +216,8 @@ def dek_for_user(
     try:
         private_key = _private_key_for_request(request, db, user)
         return unwrap_dek(access.wrapped_dek, private_key)
-    except (InvalidTag, ValueError, TypeError) as exc:
-        raise HTTPException(status_code=500, detail="Integrity check failed") from exc
+    except (InvalidTag, ValueError, TypeError):
+        _integrity_failure(db, user, document.id)
 
 
 def _rotate_dek(
@@ -191,6 +225,9 @@ def _rotate_dek(
     document: Document,
     plaintext: bytes,
     access_rows: list[DocumentAccess],
+    audit_actor: User | None = None,
+    audit_event: str | None = None,
+    audit_details: str | None = None,
 ) -> None:
     path = settings.storage_dir / document.stored_path
     try:
@@ -216,6 +253,15 @@ def _rotate_dek(
         document.plaintext_sha256 = sha256_hex(plaintext)
         document.size = len(plaintext)
         path.write_bytes(new_blob)
+        if audit_event is not None and audit_actor is not None:
+            log_event(
+                db,
+                audit_event,
+                actor=audit_actor,
+                document_id=document.id,
+                details=audit_details,
+                commit=False,
+            )
         db.commit()
     except Exception as exc:
         db.rollback()
@@ -239,7 +285,14 @@ def replace_document(
         .scalars()
         .all()
     )
-    _rotate_dek(db, document, plaintext, access_rows)
+    _rotate_dek(
+        db,
+        document,
+        plaintext,
+        access_rows,
+        audit_actor=user,
+        audit_event="replace",
+    )
 
 
 def revoke_access(
@@ -250,25 +303,31 @@ def revoke_access(
     target_user_id: int,
 ) -> None:
     if target_user_id == owner.id:
-        raise HTTPException(status_code=404, detail="Not found")
+        _deny(db, owner, document.id, "missing access")
 
     target = access_for(db, document.id, target_user_id)
-    if target is None or target.role == "owner":
-        raise HTTPException(status_code=404, detail="Not found")
+    if target is None:
+        _deny(db, owner, document.id, "missing access")
+    if target.role == "owner":
+        _deny(db, owner, document.id, "insufficient role")
 
     owner_access = access_for(db, document.id, owner.id)
     if owner_access is None or owner_access.role != "owner":
-        raise HTTPException(status_code=404, detail="Not found")
+        _deny(db, owner, document.id, "insufficient role")
+
+    target_user = db.get(User, target_user_id)
+    if target_user is None:
+        _deny(db, owner, document.id, "missing access")
 
     dek = dek_for_user(request, db, owner, document, owner_access)
     path = settings.storage_dir / document.stored_path
     try:
         blob = path.read_bytes()
         plaintext = decrypt_document(dek, blob, document_aad(document.id))
-    except (InvalidTag, ValueError, TypeError, OSError) as exc:
-        raise HTTPException(status_code=500, detail="Integrity check failed") from exc
+    except (InvalidTag, ValueError, TypeError, OSError):
+        _integrity_failure(db, owner, document.id)
     if sha256_hex(plaintext) != document.plaintext_sha256:
-        raise HTTPException(status_code=500, detail="Integrity check failed")
+        _integrity_failure(db, owner, document.id)
 
     db.delete(target)
     db.flush()
@@ -277,13 +336,22 @@ def revoke_access(
         .scalars()
         .all()
     )
-    _rotate_dek(db, document, plaintext, remaining)
+    _rotate_dek(
+        db,
+        document,
+        plaintext,
+        remaining,
+        audit_actor=owner,
+        audit_event="revoke",
+        audit_details=f"target={target_user.username};role={target.role}",
+    )
 
 
-def remove_document(db: DBSession, document: Document) -> None:
+def remove_document(db: DBSession, document: Document, actor: User) -> None:
     path = settings.storage_dir / document.stored_path
     db.execute(delete(DocumentAccess).where(DocumentAccess.document_id == document.id))
     db.delete(document)
+    log_event(db, "delete", actor=actor, document_id=document.id, commit=False)
     db.commit()
     try:
         path.unlink(missing_ok=True)

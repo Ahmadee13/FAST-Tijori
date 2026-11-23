@@ -9,6 +9,7 @@ from app.auth.dependencies import current_user_or_none
 from app.database import get_db
 from app.documents import service
 from app.models import Document, DocumentAccess, User
+from app.security.audit import log_event
 from app.web import render
 
 router = APIRouter(prefix="/documents")
@@ -98,8 +99,9 @@ def download_document(
     db: DBSession = Depends(get_db),
 ) -> Response:
     user = _require_user(request, db)
-    document, access = service.require_access(db, document_id, user.id)
+    document, access = service.require_access(db, document_id, user)
     plaintext = service.load_plaintext(request, db, user, document, access)
+    log_event(db, "download", actor=user, document_id=document.id, commit=True)
     return Response(
         content=plaintext,
         media_type="application/octet-stream",
@@ -115,8 +117,8 @@ def delete_document(
     db: DBSession = Depends(get_db),
 ) -> Response:
     user = _require_user(request, db)
-    document, _ = service.require_access(db, document_id, user.id, owner_only=True)
-    service.remove_document(db, document)
+    document, _ = service.require_access(db, document_id, user, owner_only=True)
+    service.remove_document(db, document, user)
     return RedirectResponse(url="/documents", status_code=303)
 
 
@@ -131,7 +133,7 @@ def share_document(
 ) -> Response:
     user = _require_user(request, db)
     document, owner_access = service.require_access(
-        db, document_id, user.id, owner_only=True
+        db, document_id, user, owner_only=True
     )
 
     if role not in ("editor", "viewer"):
@@ -174,6 +176,14 @@ def share_document(
             wrapped_dek=service.wrap_dek(dek, target.rsa_public_key),
         )
     )
+    log_event(
+        db,
+        "share",
+        actor=user,
+        document_id=document.id,
+        details=f"target={target.username};role={role}",
+        commit=False,
+    )
     db.commit()
     return RedirectResponse(url="/documents", status_code=303)
 
@@ -187,9 +197,9 @@ def replace_document(
     db: DBSession = Depends(get_db),
 ) -> Response:
     user = _require_user(request, db)
-    document, access = service.require_access(db, document_id, user.id)
-    if access.role not in ("owner", "editor"):
-        raise HTTPException(status_code=404, detail="Not found")
+    document, _ = service.require_access(
+        db, document_id, user, allowed_roles=("owner", "editor")
+    )
 
     plaintext = file.file.read(service.MAX_UPLOAD_BYTES + 1)
     service.replace_document(request, db, user, document, plaintext)
@@ -205,6 +215,6 @@ def revoke_document_access(
     db: DBSession = Depends(get_db),
 ) -> Response:
     user = _require_user(request, db)
-    document, _ = service.require_access(db, document_id, user.id, owner_only=True)
+    document, _ = service.require_access(db, document_id, user, owner_only=True)
     service.revoke_access(request, db, user, document, user_id)
     return RedirectResponse(url="/documents", status_code=303)

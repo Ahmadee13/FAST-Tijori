@@ -5,6 +5,9 @@
 <p>You are logged in{% if user.global_role == 'admin' %} as an admin{% endif %}.</p>
 <p>Session authentication is active.</p>
 <p><a href="/documents">Go to your documents</a></p>
+{% if user.global_role == 'admin' %}
+<p><a href="/admin/audit">View audit log</a></p>
+{% endif %}
 <form method="post" action="/logout">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <button type="submit">Log out</button>
