@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Log in - Secure DMS{% endblock %}
+{% block content %}
+<h1>Log in</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/login">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Username
+    <input name="username" value="{{ username or '' }}" required maxlength="64" autocomplete="username">
+  </label>
+  <label>Password
+    <input type="password" name="password" required autocomplete="current-password">
+  </label>
+  <button type="submit">Log in</button>
+</form>
+<p><a href="/register">Create an account</a></p>
+{% endblock %}

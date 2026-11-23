@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status }} - Secure DMS{% endblock %}
+{% block content %}
+<h1>Error {{ status }}</h1>
+<p class="error">{{ detail }}</p>
+<p><a href="/login">Go to log in</a></p>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Documents - Secure DMS{% endblock %}
+{% block content %}
+<h1>Documents</h1>
+<p>Signed in as {{ user.username }}</p>
+
+{% if message %}<p class="{{ 'error' if is_error else 'notice' }}">{{ message }}</p>{% endif %}
+
+<h2>Upload</h2>
+<form method="post" action="/documents/upload" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>File
+    <input type="file" name="file" required>
+  </label>
+  <button type="submit">Upload</button>
+</form>
+
+<h2>Accessible documents</h2>
+{% if documents %}
+  {% for doc in documents %}
+  <article class="doc">
+    <h3>{{ doc.filename }} <small>({{ doc.size }} bytes, {{ doc.role }})</small></h3>
+    <p><a href="/documents/{{ doc.id }}/download">Download</a></p>
+
+    {% if doc.role in ['owner', 'editor'] %}
+    <h4>Replace file content</h4>
+    <form method="post" action="/documents/{{ doc.id }}/replace" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>New file
+        <input type="file" name="file" required>
+      </label>
+      <button type="submit">Upload new version</button>
+    </form>
+    {% endif %}
+
+    {% if doc.role == 'owner' %}
+    <h4>Share</h4>
+    <form method="post" action="/documents/{{ doc.id }}/share">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Username
+        <input name="username" required maxlength="64">
+      </label>
+      <label>Role
+        <select name="role">
+          <option value="viewer">viewer</option>
+          <option value="editor">editor</option>
+        </select>
+      </label>
+      <button type="submit">Share</button>
+    </form>
+
+    <h4>Users with access</h4>
+    <ul>
+      {% for entry in doc.shared_with %}
+      <li>
+        {{ entry.username }} ({{ entry.role }})
+        {% if entry.role != 'owner' %}
+        <form method="post" action="/documents/{{ doc.id }}/revoke" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="user_id" value="{{ entry.user_id }}">
+          <button type="submit">Revoke</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+
+    <form method="post" action="/documents/{{ doc.id }}/delete" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit">Delete document</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+{% else %}
+<p>No documents yet.</p>
+{% endif %}
+
+<p><a href="/">Home</a></p>
+{% endblock %}

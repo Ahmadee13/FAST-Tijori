@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Home - Secure DMS{% endblock %}
+{% block content %}
+<h1>Welcome, {{ user.username }}</h1>
+<p>You are logged in{% if user.global_role == 'admin' %} as an admin{% endif %}.</p>
+<p>Session authentication is active.</p>
+<p><a href="/documents">Go to your documents</a></p>
+<form method="post" action="/logout">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit">Log out</button>
+</form>
+{% endblock %}

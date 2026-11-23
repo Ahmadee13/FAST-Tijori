@@ -1,0 +1,24 @@
+I am a student building a "Secure Document Management System" for a university Information Security course. We have only 6 days, so keep the system small but defensible.
+
+Stack: Python 3, FastAPI, SQLite (SQLAlchemy), simple HTML pages with Jinja2 templates. Project folder is the current directory.
+
+Required features:
+1. User registration and login (passwords hashed with Argon2id, session-based auth, login rate limiting).
+2. Roles: admin, owner, editor, viewer. Authorization must be checked on the server for EVERY document operation (never rely on hidden buttons).
+3. Document upload, download, delete. Each document is encrypted with AES-256-GCM using its own random key (DEK). Encrypted files are stored in a separate folder; the database stores only metadata and wrapped keys.
+4. Each user has an RSA key pair. DEKs are wrapped with the user's public key. The private key is stored encrypted with a key derived from the user's password.
+5. Sharing: owner can share a document with another user (wrap the DEK for that user) and revoke access (remove their wrapped key and permission).
+6. Integrity: store a SHA-256 hash of each document and detect modification of the stored file.
+7. Audit log: record login, upload, download, share, revoke, delete, and failed access attempts. Each log entry includes the hash of the previous entry (hash chain) so tampering is detectable. Never log passwords, keys, or document contents.
+8. An admin must NOT be able to read other users' document contents.
+
+Rules:
+- Use only the `cryptography` library and `argon2-cffi` for crypto. Do not implement any crypto algorithm from scratch.
+- No real secrets in the code; use a .env file and add it to .gitignore.
+
+Do NOT write any code yet. First:
+(a) propose the folder structure,
+(b) list the database tables and their columns,
+(c) explain the encryption and key-management flow step by step,
+(d) give a step-by-step build plan in small stages.
+Keep explanations simple, and mention one alternative for each major design choice and why we did not choose it.
