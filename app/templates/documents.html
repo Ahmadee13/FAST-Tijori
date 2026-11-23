@@ -1,80 +1,106 @@
 {% extends "base.html" %}
-{% block title %}Documents - Secure DMS{% endblock %}
+{% import "_icons.html" as icon %}
+{% block title %}Documents - FAST Tijori{% endblock %}
+{% block page_class %}page-wide{% endblock %}
 {% block content %}
-<h1>Documents</h1>
-<p>Signed in as {{ user.username }}</p>
+<section class="card-surface upload-card">
+  <div class="upload-copy">
+    <span class="eyebrow">{{ icon.upload() }} Add to vault</span>
+    <h1>Upload document</h1>
+    <p class="muted">Files are encrypted with a unique key before they are stored.</p>
+  </div>
+  <form method="post" action="/documents/upload" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="upload-file">Choose file</label>
+    <input id="upload-file" type="file" name="file" required>
+    <button type="submit" class="btn">{{ icon.upload() }}Upload</button>
+  </form>
+</section>
 
-{% if message %}<p class="{{ 'error' if is_error else 'notice' }}">{{ message }}</p>{% endif %}
-
-<h2>Upload</h2>
-<form method="post" action="/documents/upload" enctype="multipart/form-data">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <label>File
-    <input type="file" name="file" required>
-  </label>
-  <button type="submit">Upload</button>
-</form>
-
-<h2>Accessible documents</h2>
-{% if documents %}
-  {% for doc in documents %}
-  <article class="doc">
-    <h3>{{ doc.filename }} <small>({{ doc.size }} bytes, {{ doc.role }})</small></h3>
-    <p><a href="/documents/{{ doc.id }}/download">Download</a></p>
-
-    {% if doc.role in ['owner', 'editor'] %}
-    <h4>Replace file content</h4>
-    <form method="post" action="/documents/{{ doc.id }}/replace" enctype="multipart/form-data">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <label>New file
-        <input type="file" name="file" required>
-      </label>
-      <button type="submit">Upload new version</button>
-    </form>
-    {% endif %}
-
-    {% if doc.role == 'owner' %}
-    <h4>Share</h4>
-    <form method="post" action="/documents/{{ doc.id }}/share">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <label>Username
-        <input name="username" required maxlength="64">
-      </label>
-      <label>Role
-        <select name="role">
-          <option value="viewer">viewer</option>
-          <option value="editor">editor</option>
-        </select>
-      </label>
-      <button type="submit">Share</button>
-    </form>
-
-    <h4>Users with access</h4>
-    <ul>
-      {% for entry in doc.shared_with %}
-      <li>
-        {{ entry.username }} ({{ entry.role }})
-        {% if entry.role != 'owner' %}
-        <form method="post" action="/documents/{{ doc.id }}/revoke" class="inline">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <input type="hidden" name="user_id" value="{{ entry.user_id }}">
-          <button type="submit">Revoke</button>
-        </form>
-        {% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-
-    <form method="post" action="/documents/{{ doc.id }}/delete" class="inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit">Delete document</button>
-    </form>
-    {% endif %}
-  </article>
-  {% endfor %}
-{% else %}
-<p>No documents yet.</p>
+{% if message %}
+<div class="banner {{ 'banner-error' if is_error else 'banner-ok' }}">
+  {{ icon.alert() if is_error else icon.check() }}<span>{{ message }}</span>
+</div>
 {% endif %}
 
-<p><a href="/">Home</a></p>
+<section class="documents">
+  <header class="section-head">
+    <h2>Accessible documents</h2>
+    <span class="muted">{{ documents|length }} item{{ '' if documents|length == 1 else 's' }}</span>
+  </header>
+
+  {% if documents %}
+    {% for doc in documents %}
+    <article class="doc-card">
+      <div class="doc-head">
+        <span class="file-icon">{{ icon.file() }}</span>
+        <div class="doc-title">
+          <h3>{{ doc.filename }}</h3>
+          <p class="muted">{{ doc.size }} bytes</p>
+        </div>
+        <span class="badge role-{{ doc.role }}">{{ doc.role }}</span>
+      </div>
+
+      <div class="doc-actions">
+        <a class="btn btn-sm" href="/documents/{{ doc.id }}/download">{{ icon.download() }}Download</a>
+
+        {% if doc.role in ['owner', 'editor'] %}
+        <form method="post" action="/documents/{{ doc.id }}/replace" enctype="multipart/form-data" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="sr-only" for="replace-{{ doc.id }}">New file</label>
+          <input id="replace-{{ doc.id }}" type="file" name="file" required>
+          <button type="submit" class="btn btn-sm btn-outline">{{ icon.replace() }}Replace</button>
+        </form>
+        {% endif %}
+
+        {% if doc.role == 'owner' %}
+        <form method="post" action="/documents/{{ doc.id }}/share" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="sr-only" for="share-user-{{ doc.id }}">Username</label>
+          <input id="share-user-{{ doc.id }}" name="username" required maxlength="64" placeholder="Username">
+          <label class="sr-only" for="share-role-{{ doc.id }}">Role</label>
+          <select id="share-role-{{ doc.id }}" name="role">
+            <option value="viewer">viewer</option>
+            <option value="editor">editor</option>
+          </select>
+          <button type="submit" class="btn btn-sm btn-outline">{{ icon.share() }}Share</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if doc.role == 'owner' %}
+      <div class="access-list">
+        <h4>Users with access</h4>
+        <ul>
+          {% for entry in doc.shared_with %}
+          <li>
+            <span>{{ entry.username }}</span>
+            <span class="badge role-{{ entry.role }}">{{ entry.role }}</span>
+            {% if entry.role != 'owner' %}
+            <form method="post" action="/documents/{{ doc.id }}/revoke" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="user_id" value="{{ entry.user_id }}">
+              <button type="submit" class="btn btn-xs btn-danger">{{ icon.revoke() }}Revoke</button>
+            </form>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <form method="post" action="/documents/{{ doc.id }}/delete" class="inline-form doc-delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-sm btn-danger">{{ icon.trash() }}Delete</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state">
+    {{ icon.file('icon icon-large') }}
+    <h3>No documents yet</h3>
+    <p class="muted">Upload your first file to start your digital tijori.</p>
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

@@ -1,44 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Audit log - Secure DMS{% endblock %}
+{% import "_icons.html" as icon %}
+{% block title %}Audit log - FAST Tijori{% endblock %}
+{% block page_class %}page-wide{% endblock %}
 {% block content %}
-<h1>Audit log</h1>
-<p><a href="/">Back to home</a></p>
+<header class="section-head audit-head">
+  <div>
+    <span class="eyebrow">{{ icon.shield() }} Security oversight</span>
+    <h1>Audit log</h1>
+    <p class="muted">Metadata only - document content is never shown here.</p>
+  </div>
+</header>
+
 {% if chain_ok %}
-<p class="ok">Chain verified: all {{ total }} entries are intact.</p>
+<div class="banner banner-ok">{{ icon.check() }}<span><strong>Chain verified.</strong> All {{ total }} entries are intact.</span></div>
 {% else %}
-<p class="error">Chain broken at entry {{ broken_id }}: {{ chain_reason }}.</p>
+<div class="banner banner-error">{{ icon.alert() }}<span><strong>Chain broken.</strong> First issue at entry {{ broken_id }}: {{ chain_reason }}.</span></div>
 {% endif %}
-<p>Showing the newest {{ entries|length }} of {{ total }} entries.</p>
-<table>
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Time (UTC)</th>
-      <th>Event</th>
-      <th>Actor</th>
-      <th>Doc</th>
-      <th>Details</th>
-      <th>Previous hash</th>
-      <th>Entry hash</th>
-    </tr>
-  </thead>
-  <tbody>
-  {% for entry in entries %}
-    <tr>
-      <td>{{ entry.id }}</td>
-      <td>{{ entry.timestamp }}</td>
-      <td>{{ entry.event_type }}</td>
-      <td>{{ entry.actor }}</td>
-      <td>{{ entry.document_id if entry.document_id is not none else "-" }}</td>
-      <td>{{ entry.details }}</td>
-      <td><code class="hash">{{ entry.prev_hash }}</code></td>
-      <td><code class="hash">{{ entry.entry_hash }}</code></td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-<form method="post" action="/logout">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <button type="submit">Log out</button>
-</form>
+
+<p class="muted">Showing the newest {{ entries|length }} of {{ total }} entries.</p>
+
+<div class="table-scroll">
+  <table class="audit-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Time (UTC)</th>
+        <th>Event</th>
+        <th>Actor</th>
+        <th>Doc</th>
+        <th>Details</th>
+        <th>Previous hash</th>
+        <th>Entry hash</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for entry in entries %}
+      <tr>
+        <td>{{ entry.id }}</td>
+        <td>{{ entry.timestamp }}</td>
+        <td><span class="badge event-{{ entry.event_type }}">{{ entry.event_type }}</span></td>
+        <td>{{ entry.actor }}</td>
+        <td>{{ entry.document_id if entry.document_id is not none else "-" }}</td>
+        <td>{{ entry.details }}</td>
+        <td><code class="hash">{{ entry.prev_hash }}</code></td>
+        <td><code class="hash">{{ entry.entry_hash }}</code></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

@@ -75,8 +75,6 @@ def _authenticated_redirect(token: str, csrf_token: str) -> RedirectResponse:
 @router.get("/")
 def home(request: Request, db: DBSession = Depends(get_db)) -> Response:
     user = current_user_or_none(request, db)
-    if user is None:
-        return RedirectResponse(url="/login", status_code=303)
     return render(request, "home.html", {"user": user})
 
 

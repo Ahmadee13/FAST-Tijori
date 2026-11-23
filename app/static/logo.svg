@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FAST Tijori safe box">
+  <rect x="7" y="21" width="50" height="39" rx="7" fill="#0b2545"/>
+  <rect x="12" y="26" width="40" height="29" rx="5" fill="#123a63" stroke="#14b8a6" stroke-width="1.5"/>
+  <circle cx="32" cy="40" r="9.5" fill="#14b8a6" stroke="#d9fffa" stroke-width="2"/>
+  <circle cx="32" cy="40" r="3" fill="#0b2545"/>
+  <path d="M32 43v4" fill="none" stroke="#0b2545" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 3 47 8v11c0 9.5-6.2 15.6-15 18.6C23.2 34.6 17 28.5 17 19V8L32 3Z" fill="#14b8a6" stroke="#0b2545" stroke-width="2"/>
+  <path d="m25 18 5 5 9-10" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

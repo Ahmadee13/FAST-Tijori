@@ -72,7 +72,12 @@ def test_registration_hashes_and_session_token() -> None:
     assert username in page.text
 
     logout(client)
-    assert client.get("/").status_code == 303
+    landing = client.get("/")
+    assert landing.status_code == 200
+    assert "Aap ke documents ki digital tijori" in landing.text
+    assert username not in landing.text
+    assert 'href="/login"' in landing.text
+    assert 'href="/register"' in landing.text
 
 
 def test_login_failure_then_success() -> None:

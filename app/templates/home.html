@@ -1,15 +1,56 @@
 {% extends "base.html" %}
-{% block title %}Home - Secure DMS{% endblock %}
+{% import "_icons.html" as icon %}
+{% block title %}FAST Tijori - Aap ke documents ki digital tijori{% endblock %}
+{% block page_class %}page-wide{% endblock %}
 {% block content %}
-<h1>Welcome, {{ user.username }}</h1>
-<p>You are logged in{% if user.global_role == 'admin' %} as an admin{% endif %}.</p>
-<p>Session authentication is active.</p>
-<p><a href="/documents">Go to your documents</a></p>
-{% if user.global_role == 'admin' %}
-<p><a href="/admin/audit">View audit log</a></p>
+{% if not user %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">{{ icon.shield() }} Information Security Project</span>
+    <h1>Aap ke documents ki digital tijori</h1>
+    <p class="lead">
+      End-to-end encrypted documents, secure sharing with revocation, tamper detection
+      and a tamper-evident audit trail - all in one disciplined workspace.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-lg" href="/login">{{ icon.lock() }}Log in {{ icon.arrow() }}</a>
+      <a class="btn btn-lg btn-outline" href="/register">Create account</a>
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <img src="/static/logo.svg" alt="">
+    <span class="hero-art-label">Encrypted at rest. Shared with care.</span>
+  </div>
+</section>
+
+<section class="features">
+  <article class="feature-card">
+    <span class="feature-icon">{{ icon.lock() }}</span>
+    <h2>End-to-end encryption</h2>
+    <p>Every document is encrypted with its own key before it is stored.</p>
+  </article>
+  <article class="feature-card">
+    <span class="feature-icon">{{ icon.share() }}</span>
+    <h2>Sharing with revocation</h2>
+    <p>Grant access as owner, editor or viewer, then revoke it instantly.</p>
+  </article>
+  <article class="feature-card">
+    <span class="feature-icon">{{ icon.shield() }}</span>
+    <h2>Tamper detection</h2>
+    <p>Integrity checks and a hash-chained audit trail expose any change.</p>
+  </article>
+</section>
+{% else %}
+<section class="welcome card-surface">
+  <span class="eyebrow">{{ icon.shield() }} Secure workspace</span>
+  <h1>Welcome, {{ user.username }}</h1>
+  <p>You are logged in{% if user.global_role == 'admin' %} as an admin{% endif %}.</p>
+  <div class="hero-actions">
+    <a class="btn" href="/documents">{{ icon.file() }}Go to your documents {{ icon.arrow() }}</a>
+    {% if user.global_role == 'admin' %}
+      <a class="btn btn-outline" href="/admin/audit">Admin Audit</a>
+    {% endif %}
+  </div>
+</section>
 {% endif %}
-<form method="post" action="/logout">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <button type="submit">Log out</button>
-</form>
 {% endblock %}

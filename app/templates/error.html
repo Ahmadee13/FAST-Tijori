@@ -1,7 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Error {{ status }} - Secure DMS{% endblock %}
+{% import "_icons.html" as icon %}
+{% block title %}Error {{ status }} - FAST Tijori{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
 {% block content %}
-<h1>Error {{ status }}</h1>
-<p class="error">{{ detail }}</p>
-<p><a href="/login">Go to log in</a></p>
+<section class="card-surface error-card">
+  <span class="card-icon">{{ icon.alert() }}</span>
+  <h1>Something went wrong</h1>
+  <p class="error-text">{{ detail }}</p>
+  <p class="muted">Error {{ status }}</p>
+  <a class="btn" href="/">{{ icon.arrow() }}Back to home</a>
+</section>
 {% endblock %}
