@@ -1,19 +1,24 @@
 {% extends "base.html" %}
 {% import "_icons.html" as icon %}
 {% block title %}Documents - FAST Tijori{% endblock %}
+{% block body_class %}page-documents{% endblock %}
 {% block page_class %}page-wide{% endblock %}
 {% block content %}
 <section class="card-surface upload-card">
   <div class="upload-copy">
     <span class="eyebrow">{{ icon.upload() }} Add to vault</span>
     <h1>Upload document</h1>
-    <p class="muted">Files are encrypted with a unique key before they are stored.</p>
+    <p class="muted">Files are sealed with a unique key before they are stored.</p>
   </div>
   <form method="post" action="/documents/upload" enctype="multipart/form-data" class="upload-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="upload-file">Choose file</label>
-    <input id="upload-file" type="file" name="file" required>
-    <button type="submit" class="btn">{{ icon.upload() }}Upload</button>
+    <label class="dropzone" for="upload-file">
+      {{ icon.upload('icon icon-large') }}
+      <strong>Drop a file here or click to browse</strong>
+      <span class="muted">Encrypted before storage</span>
+      <input id="upload-file" type="file" name="file" required>
+    </label>
+    <button type="submit" class="btn btn-gold">{{ icon.upload() }}Upload</button>
   </form>
 </section>
 
@@ -25,18 +30,30 @@
 
 <section class="documents">
   <header class="section-head">
-    <h2>Accessible documents</h2>
+    <div>
+      <span class="eyebrow">{{ icon.file() }} Your vault</span>
+      <h2>Accessible documents</h2>
+    </div>
     <span class="muted">{{ documents|length }} item{{ '' if documents|length == 1 else 's' }}</span>
   </header>
 
   {% if documents %}
     {% for doc in documents %}
+    {% set ext = (doc.filename.split('.')[-1] | lower) if ('.' in doc.filename) else '' %}
     <article class="doc-card">
       <div class="doc-head">
-        <span class="file-icon">{{ icon.file() }}</span>
+        <span class="file-icon">
+          {% if ext == 'pdf' %}{{ icon.pdf() }}
+          {% elif ext in ['doc', 'docx', 'txt', 'md', 'rtf'] %}{{ icon.doc() }}
+          {% elif ext in ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] %}{{ icon.image() }}
+          {% else %}{{ icon.other() }}{% endif %}
+        </span>
         <div class="doc-title">
           <h3>{{ doc.filename }}</h3>
-          <p class="muted">{{ doc.size }} bytes</p>
+          <p class="muted">
+            {% if doc.size >= 1048576 %}{{ (doc.size / 1048576) | round(1) }} MB
+            {% else %}{{ (doc.size / 1024) | round(1) }} KB{% endif %}
+          </p>
         </div>
         <span class="badge role-{{ doc.role }}">{{ doc.role }}</span>
       </div>
@@ -71,21 +88,22 @@
       {% if doc.role == 'owner' %}
       <div class="access-list">
         <h4>Users with access</h4>
-        <ul>
+        <div class="avatar-chips">
           {% for entry in doc.shared_with %}
-          <li>
-            <span>{{ entry.username }}</span>
+          <span class="avatar-chip">
+            <span class="avatar">{{ entry.username[:2]|upper }}</span>
+            <span class="avatar-name">{{ entry.username }}</span>
             <span class="badge role-{{ entry.role }}">{{ entry.role }}</span>
             {% if entry.role != 'owner' %}
             <form method="post" action="/documents/{{ doc.id }}/revoke" class="inline-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <input type="hidden" name="user_id" value="{{ entry.user_id }}">
-              <button type="submit" class="btn btn-xs btn-danger">{{ icon.revoke() }}Revoke</button>
+              <button type="submit" class="btn btn-xs btn-danger" aria-label="Revoke {{ entry.username }}">{{ icon.revoke() }}Revoke</button>
             </form>
             {% endif %}
-          </li>
+          </span>
           {% endfor %}
-        </ul>
+        </div>
       </div>
 
       <form method="post" action="/documents/{{ doc.id }}/delete" class="inline-form doc-delete">
@@ -97,9 +115,9 @@
     {% endfor %}
   {% else %}
   <div class="empty-state">
-    {{ icon.file('icon icon-large') }}
-    <h3>No documents yet</h3>
-    <p class="muted">Upload your first file to start your digital tijori.</p>
+    {{ icon.vault('vault-illustration vault-empty') }}
+    <h3>Your tijori is empty</h3>
+    <p class="muted">Upload your first file to start keeping documents safe.</p>
   </div>
   {% endif %}
 </section>

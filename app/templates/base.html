@@ -7,20 +7,21 @@
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   {% import "_icons.html" as icon %}
   <header class="topbar">
     <a class="brand" href="/">
-      <img class="brand-logo" src="/static/logo.svg" alt="FAST Tijori safe box logo">
+      <img class="brand-logo" src="/static/logo.svg" alt="FAST Tijori vault logo">
       <span class="brand-name">FAST Tijori</span>
     </a>
     <nav class="nav" aria-label="Main navigation">
+      <a class="nav-link" href="/">Home</a>
       {% if user %}
         <a class="nav-link" href="/documents">Documents</a>
         {% if user.global_role == 'admin' %}
           <a class="nav-link" href="/admin/audit">Admin Audit</a>
         {% endif %}
-        <span class="nav-user">{{ icon.user() }}{{ user.username }}</span>
+        <span class="nav-chip">{{ icon.user() }}<span>{{ user.username }}</span><span class="role-pill">{{ user.global_role }}</span></span>
         <form method="post" action="/logout" class="nav-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button type="submit" class="btn btn-quiet btn-sm">{{ icon.logout() }}Log out</button>
@@ -29,6 +30,9 @@
         <a class="nav-link" href="/login">Log in</a>
         <a class="btn btn-sm" href="/register">Create account</a>
       {% endif %}
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle light and dark theme">
+        {{ icon.sun('icon theme-sun') }}{{ icon.moon('icon theme-moon') }}
+      </button>
     </nav>
   </header>
 
@@ -37,5 +41,34 @@
   </main>
 
   <footer class="footer">FAST Tijori - CS3002 Information Security Project</footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var stored = null;
+      try { stored = localStorage.getItem('tijori-theme'); } catch (error) {}
+      if (stored === 'dark' || stored === 'light') root.setAttribute('data-theme', stored);
+
+      var toggle = document.getElementById('theme-toggle');
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('tijori-theme', next); } catch (error) {}
+        });
+      }
+
+      document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-password-toggle]');
+        if (!button) return;
+        var input = document.getElementById(button.getAttribute('data-password-toggle'));
+        if (!input) return;
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.textContent = show ? 'Hide' : 'Show';
+        button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    })();
+  </script>
 </body>
 </html>

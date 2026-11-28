@@ -1,40 +1,55 @@
 {% extends "base.html" %}
 {% import "_icons.html" as icon %}
 {% block title %}Create account - FAST Tijori{% endblock %}
-{% block page_class %}page-narrow{% endblock %}
+{% block body_class %}page-auth page-register{% endblock %}
+{% block page_class %}page-wide{% endblock %}
 {% block content %}
-<section class="card-surface auth-card">
-  <span class="card-icon">{{ icon.key() }}</span>
-  <h1>Create account</h1>
-  <p class="muted">Set up your vault. Your password protects your private key.</p>
+<section class="auth-shell">
+  <aside class="auth-art">
+    {{ icon.vault('vault-illustration vault-auth') }}
+    <h2>Build your vault</h2>
+    <p>Your password unlocks your private key. Keep it strong.</p>
+  </aside>
 
-  {% if errors %}
-  <div class="banner banner-error">
-    {{ icon.alert() }}
-    <ul>
-      {% for error in errors %}<li>{{ error }}</li>{% endfor %}
-    </ul>
-  </div>
-  {% endif %}
+  <section class="card-surface auth-card">
+    <span class="card-icon">{{ icon.key() }}</span>
+    <h1>Create account</h1>
+    <p class="muted">Set up your encrypted document tijori.</p>
 
-  <form method="post" action="/register">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if errors %}
+    <div class="banner banner-error">
+      {{ icon.alert() }}
+      <ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
 
-    <label for="register-username">Username</label>
-    <input id="register-username" name="username" value="{{ username or '' }}" required maxlength="64" autocomplete="username" placeholder="your.username">
+    <form method="post" action="/register">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-    <label for="register-email">Email</label>
-    <input id="register-email" type="email" name="email" value="{{ email or '' }}" required maxlength="255" autocomplete="email" placeholder="you@example.edu">
+      <label for="register-username">Username</label>
+      <input id="register-username" name="username" value="{{ username or '' }}" required maxlength="64" autocomplete="username" placeholder="your.username">
 
-    <label for="register-password">Password (at least 10 characters)</label>
-    <input id="register-password" type="password" name="password" required minlength="10" autocomplete="new-password" placeholder="Choose a strong password">
+      <label for="register-email">Email</label>
+      <input id="register-email" type="email" name="email" value="{{ email or '' }}" required maxlength="255" autocomplete="email" placeholder="you@example.edu">
 
-    <label for="register-confirm">Confirm password</label>
-    <input id="register-confirm" type="password" name="confirm_password" required minlength="10" autocomplete="new-password" placeholder="Repeat your password">
+      <label for="register-password">Password (at least 10 characters)</label>
+      <div class="password-field">
+        <input id="register-password" type="password" name="password" required minlength="10" autocomplete="new-password" placeholder="Choose a strong password">
+        <button type="button" class="password-toggle" data-password-toggle="register-password" aria-label="Show password">Show</button>
+      </div>
 
-    <button type="submit" class="btn btn-block">{{ icon.shield() }}Create account</button>
-  </form>
+      <label for="register-confirm">Confirm password</label>
+      <div class="password-field">
+        <input id="register-confirm" type="password" name="confirm_password" required minlength="10" autocomplete="new-password" placeholder="Repeat your password">
+        <button type="button" class="password-toggle" data-password-toggle="register-confirm" aria-label="Show password">Show</button>
+      </div>
 
-  <p class="auth-switch">Already registered? <a href="/login">Back to log in</a></p>
+      <button type="submit" class="btn btn-gold btn-block">{{ icon.shield() }}Create account</button>
+    </form>
+
+    <p class="auth-switch">Already registered? <a href="/login">Back to log in</a></p>
+  </section>
 </section>
 {% endblock %}

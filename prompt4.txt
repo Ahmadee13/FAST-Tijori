@@ -1,9 +1,0 @@
-Implement step 6 only: the audit log with a hash chain.
-
-- Record these events: login_success, login_failure, logout, register, upload, download, replace, share, revoke, delete, access_denied (any 404 caused by a missing document_access row or insufficient role), and integrity_failure.
-- Each audit_log row: id, timestamp, event_type, actor_id, actor_username, document_id, details, prev_hash, entry_hash. entry_hash = SHA-256 of (prev_hash + "|" + canonical string of the other fields). The first entry uses 64 zeros as prev_hash. Append entries inside the same database transaction as the action when possible, and serialize appends so the chain cannot fork.
-- NEVER log passwords, private keys, DEKs, session tokens, CSRF tokens, document contents, or document hashes. details may only contain things like the target username and role.
-- Write scripts/verify_audit.py that walks the chain in id order and reports the first row where the chain is broken (modified, deleted or reordered row), and exits with a non-zero code if broken.
-- Add an admin page /admin/audit that lists audit entries (metadata only, with a chain-verified status). Admin must NOT be able to read any document content. Create scripts/create_admin.py that promotes an existing user to global_role admin by username. Non-admins must get 404 on /admin/audit.
-- Add tests: events are recorded for upload/share/revoke/access_denied; the chain verifies; modifying a row's details breaks verification; deleting a middle row breaks verification; no secret strings appear in the log table; non-admin gets 404 on /admin/audit.
-- Do not read the .env file. When finished, stop and give a manual test checklist.

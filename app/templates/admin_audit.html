@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_icons.html" as icon %}
 {% block title %}Audit log - FAST Tijori{% endblock %}
+{% block body_class %}page-admin{% endblock %}
 {% block page_class %}page-wide{% endblock %}
 {% block content %}
 <header class="section-head audit-head">
@@ -12,9 +13,9 @@
 </header>
 
 {% if chain_ok %}
-<div class="banner banner-ok">{{ icon.check() }}<span><strong>Chain verified.</strong> All {{ total }} entries are intact.</span></div>
+<div class="chain-banner banner-ok">{{ icon.check('icon icon-banner') }}<div><strong>Chain verified</strong><span>All {{ total }} entries are intact.</span></div></div>
 {% else %}
-<div class="banner banner-error">{{ icon.alert() }}<span><strong>Chain broken.</strong> First issue at entry {{ broken_id }}: {{ chain_reason }}.</span></div>
+<div class="chain-banner banner-error">{{ icon.alert('icon icon-banner') }}<div><strong>Chain broken</strong><span>First issue at entry {{ broken_id }}: {{ chain_reason }}.</span></div></div>
 {% endif %}
 
 <p class="muted">Showing the newest {{ entries|length }} of {{ total }} entries.</p>

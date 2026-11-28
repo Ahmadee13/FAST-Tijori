@@ -1,28 +1,40 @@
 {% extends "base.html" %}
 {% import "_icons.html" as icon %}
 {% block title %}Log in - FAST Tijori{% endblock %}
-{% block page_class %}page-narrow{% endblock %}
+{% block body_class %}page-auth page-login{% endblock %}
+{% block page_class %}page-wide{% endblock %}
 {% block content %}
-<section class="card-surface auth-card">
-  <span class="card-icon">{{ icon.lock() }}</span>
-  <h1>Log in</h1>
-  <p class="muted">Open your encrypted document vault.</p>
+<section class="auth-shell">
+  <aside class="auth-art">
+    {{ icon.vault('vault-illustration vault-auth') }}
+    <h2>Your digital tijori</h2>
+    <p>Only you hold the key that opens your documents.</p>
+  </aside>
 
-  {% if error %}
-  <div class="banner banner-error">{{ icon.alert() }}<span>{{ error }}</span></div>
-  {% endif %}
+  <section class="card-surface auth-card">
+    <span class="card-icon">{{ icon.lock() }}</span>
+    <h1>Log in</h1>
+    <p class="muted">Open your encrypted document vault.</p>
 
-  <form method="post" action="/login">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="login-username">Username</label>
-    <input id="login-username" name="username" value="{{ username or '' }}" required maxlength="64" autocomplete="username" placeholder="your.username">
+    {% if error %}
+    <div class="banner banner-error">{{ icon.alert() }}<span>{{ error }}</span></div>
+    {% endif %}
 
-    <label for="login-password">Password</label>
-    <input id="login-password" type="password" name="password" required autocomplete="current-password" placeholder="Your password">
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="login-username">Username</label>
+      <input id="login-username" name="username" value="{{ username or '' }}" required maxlength="64" autocomplete="username" placeholder="your.username">
 
-    <button type="submit" class="btn btn-block">{{ icon.lock() }}Log in</button>
-  </form>
+      <label for="login-password">Password</label>
+      <div class="password-field">
+        <input id="login-password" type="password" name="password" required autocomplete="current-password" placeholder="Your password">
+        <button type="button" class="password-toggle" data-password-toggle="login-password" aria-label="Show password">Show</button>
+      </div>
 
-  <p class="auth-switch">New here? <a href="/register">Create an account</a></p>
+      <button type="submit" class="btn btn-gold btn-block">{{ icon.lock() }}Log in</button>
+    </form>
+
+    <p class="auth-switch">New here? <a href="/register">Create an account</a></p>
+  </section>
 </section>
 {% endblock %}

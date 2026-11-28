@@ -1,8 +1,0 @@
-Implement step 5 only: sharing and revocation.
-
-- Only the document owner can share, revoke or delete. Share by username with role editor or viewer: wrap the DEK for the target user with their RSA public key and insert a document_access row. Reject sharing with yourself, with a user who already has access, and show a simple message for an unknown username.
-- Viewer can only download. Editor can download and replace the file content (upload a new version, keep the same document id, encrypt with a fresh DEK, re-wrap that DEK for every user who has access using their public keys, update both hashes).
-- Revocation: the owner can remove any non-owner user. Delete that user's document_access row and rotate the DEK: re-encrypt the stored blob with a new random DEK and re-wrap it for all remaining users. A revoked user's old wrapped DEK must no longer decrypt the stored blob.
-- Add a sharing section on the documents page (share form with username and role, plus a revoke button per user). Check authorization on the server for every route, return a generic 404 for users without access, and use CSRF on all POST routes.
-- Add tests: share then download as viewer; viewer cannot share, delete or replace; editor can replace; revoked user gets 404; old wrapped DEK cannot decrypt after revoke; non-owner cannot share.
-- Do not read the .env file. When finished, stop and give a manual test checklist.
