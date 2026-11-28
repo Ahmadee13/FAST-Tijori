@@ -37,17 +37,14 @@ Python 3, FastAPI, SQLite (SQLAlchemy), Jinja2, `cryptography`, `argon2-cffi`, p
 python -m pip install -r requirements.txt
 ```
 
-3. Create the configuration file:
+3. Create the configuration file and set the secret key:
 
 ```
 copy .env.example .env
-```
-
-   Generate a random key and put it in `.env` as `SESSION_KEY`:
-
-```
 python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
+
+   Copy the printed key, open `.env` in Notepad (`notepad .env`), and replace the text after `SESSION_KEY=` with it. Save the file.
 
 4. Create the database and storage folder:
 
